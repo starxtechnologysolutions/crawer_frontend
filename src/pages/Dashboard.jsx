@@ -1,103 +1,212 @@
-import { Routes, Route } from "react-router-dom";
-import Sidebar from "../components/SideBar";
-// import { List, ListItem, ListItemText, Drawer, Typography, ListItemButton, Button } from '@mui/material';
-// import Orders from "./Orders";
-// import Properties from "./Properties";
-import { FixedSizeList } from 'react-window';
-import { Height } from "@mui/icons-material";
-import {
-    Box,
-    Typography,
-    Tabs,
-    Tab,
-    List,
-    ListItem,
-    ListItemText,
-    Divider,
-    Link,
-  } from '@mui/material';
-import Orders from "../components/Orders";
+import React, { useState } from 'react';
+import './Dashboard.css';
 
-function createData(name, calories, fat, carbs, protein) {
-    return { name, calories, fat, carbs, protein };
-  }
+const Dashboard = () => {
+    const [data, setData] = useState([]);
+    const [selectedRows, setSelectedRows] = useState([]);
+    const [showAddUrlForm, setShowAddUrlForm] = useState(false);
+    const [showUpdateUrlForm, setShowUpdateUrlForm] = useState(false);
+    const [newUrl, setNewUrl] = useState('');
+    const [newUrlName, setNewUrlName] = useState('');
+    const [updateUrlId, setUpdateUrlId] = useState(null);
+    const [updatedUrl, setUpdatedUrl] = useState('');
+    const [updatedUrlName, setUpdatedUrlName] = useState('');
 
-function renderRow(props) {
-    const { index, style } = props;
-  
+    const handleImport = (event) => {
+        const fileReader = new FileReader();
+        fileReader.onload = (e) => {
+            const importedData = JSON.parse(e.target.result);
+            setData(importedData);
+        };
+        fileReader.readAsText(event.target.files[0]);
+    };
+
+    const handleExport = () => {
+        const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'data.json';
+        link.click();
+    };
+
+    const handleAddUrl = () => {
+        setShowAddUrlForm(true);
+    };
+
+    const handleAddUrlSubmit = () => {
+        const newRow = {
+            url_id: data.length + 1,
+            url_name: newUrlName,
+            url: newUrl,
+            changed_boolean: false,
+            changed_date: '',
+            hash_value: 'N/A',
+            last_checked: '',
+            img_name: newUrlName,
+        };
+        setData([...data, newRow]);
+        setNewUrl('');
+        setNewUrlName('');
+        setShowAddUrlForm(false);
+    };
+
+    const handleUpdateUrl = (url_id) => {
+        const rowToUpdate = data.find((row) => row.url_id === url_id);
+        if (rowToUpdate) {
+            setUpdateUrlId(url_id);
+            setUpdatedUrl(rowToUpdate.url);
+            setUpdatedUrlName(rowToUpdate.url_name);
+            setShowUpdateUrlForm(true);
+        }
+    };
+
+    const handleUpdateUrlSubmit = () => {
+        setData((prevData) =>
+            prevData.map((row) =>
+                row.url_id === updateUrlId
+                    ? { ...row, url: updatedUrl, url_name: updatedUrlName }
+                    : row
+            )
+        );
+        setUpdateUrlId(null);
+        setUpdatedUrl('');
+        setUpdatedUrlName('');
+        setShowUpdateUrlForm(false);
+    };
+
+    const handleDeleteSelected = () => {
+        const updatedData = data.filter((row) => !selectedRows.includes(row.url_id));
+        setData(updatedData);
+        setSelectedRows([]);
+    };
+
+    const handleRowSelect = (url_id) => {
+        setSelectedRows((prevSelectedRows) =>
+            prevSelectedRows.includes(url_id)
+                ? prevSelectedRows.filter((id) => id !== url_id)
+                : [...prevSelectedRows, url_id]
+        );
+    };
+
+    const handleSignOut = () => {
+        alert('Signing out...');
+    };
+
     return (
-      <ListItem style={style} key={index} component="div" disablePadding>
-        <ListItemButton>
-          <ListItemText primary={`Item ${index + 1}`} />
-          <ListItemText primary="description" />
-          <ListItemText primary="description" />
-        </ListItemButton>
-      </ListItem>
+        <div className="dashboard-container centered">
+            <header className="dashboard-header">
+                <h1>Dashboard</h1>
+                <div className="dashboard-actions">
+                    <button className="btn btn-primary" onClick={handleExport}>Export</button>
+                    <input
+                        type="file"
+                        accept=".json"
+                        onChange={handleImport}
+                        style={{ display: 'none' }}
+                        id="importFileInput"
+                    />
+                    <label htmlFor="importFileInput" className="btn btn-secondary">Import</label>
+                    <button className="btn btn-success" onClick={handleAddUrl}>Add URL</button>
+                    <button className="btn btn-warning" onClick={handleDeleteSelected} disabled={selectedRows.length === 0}>Delete Selected</button>
+                    <button className="btn btn-danger" onClick={handleSignOut}>Sign Out</button>
+                </div>
+            </header>
+            {showAddUrlForm && (
+                <div className="add-url-form">
+                    <h2>Add New URL</h2>
+                    <div>
+                        <label htmlFor="newUrlName">URL Name:</label>
+                        <input
+                            type="text"
+                            id="newUrlName"
+                            value={newUrlName}
+                            onChange={(e) => setNewUrlName(e.target.value)}
+                        />
+                    </div>
+                    <div>
+                        <label htmlFor="newUrl">URL:</label>
+                        <input
+                            type="text"
+                            id="newUrl"
+                            value={newUrl}
+                            onChange={(e) => setNewUrl(e.target.value)}
+                        />
+                    </div>
+                    <button className="btn btn-success" onClick={handleAddUrlSubmit}>Submit</button>
+                    <button className="btn btn-secondary" onClick={() => setShowAddUrlForm(false)}>Cancel</button>
+                </div>
+            )}
+            {showUpdateUrlForm && (
+                <div className="update-url-form">
+                    <h2>Update URL</h2>
+                    <div>
+                        <label htmlFor="updatedUrlName">URL Name:</label>
+                        <input
+                            type="text"
+                            id="updatedUrlName"
+                            value={updatedUrlName}
+                            onChange={(e) => setUpdatedUrlName(e.target.value)}
+                        />
+                    </div>
+                    <div>
+                        <label htmlFor="updatedUrl">URL:</label>
+                        <input
+                            type="text"
+                            id="updatedUrl"
+                            value={updatedUrl}
+                            onChange={(e) => setUpdatedUrl(e.target.value)}
+                        />
+                    </div>
+                    <button className="btn btn-success" onClick={handleUpdateUrlSubmit}>Submit</button>
+                    <button className="btn btn-secondary" onClick={() => setShowUpdateUrlForm(false)}>Cancel</button>
+                </div>
+            )}
+            <table className="dashboard-table">
+                <thead>
+                <tr>
+                    <th>Select</th>
+                    <th>URL ID</th>
+                    <th>URL Name</th>
+                    <th>URL</th>
+                    <th>Changed</th>
+                    <th>Changed Date</th>
+                    <th>Hash Value</th>
+                    <th>Last Checked</th>
+                    <th>Image Name</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                {data.map((row) => (
+                    <tr key={row.url_id}>
+                        <td>
+                            <input
+                                type="checkbox"
+                                checked={selectedRows.includes(row.url_id)}
+                                onChange={() => handleRowSelect(row.url_id)}
+                            />
+                        </td>
+                        <td>{row.url_id}</td>
+                        <td>{row.url_name}</td>
+                        <td><a
+                            href={row.url.startsWith('http://') || row.url.startsWith('https://') ? row.url : `http://${row.url}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >{row.url}</a></td>
+                        <td>{row.changed_boolean ? 'Yes' : 'No'}</td>
+                        <td>{row.changed_date}</td>
+                        <td>{row.hash_value}</td>
+                        <td>{row.last_checked}</td>
+                        <td>{row.img_name}</td>
+                        <td>
+                            <button className="btn btn-info" onClick={() => handleUpdateUrl(row.url_id)}>Update</button>
+                        </td>
+                    </tr>
+                ))}
+                </tbody>
+            </table>
+        </div>
     );
-}
+};
 
-export default function Dashboard() {
-      
-
-    const rows = [
-        createData('Frozen yoghurt', 159, 6.0, 24, 4.0),
-        createData('Ice cream sandwich', 237, 9.0, 37, 4.3),
-        createData('Eclair', 262, 16.0, 24, 6.0),
-        createData('Cupcake', 305, 3.7, 67, 4.3),
-        createData('Gingerbread', 356, 16.0, 49, 3.9),
-      ];
-    
-      const mockOrders = [
-        {
-          id: 1598723,
-          date: '2023-09-04',
-          address: 'Unit 654/311 High Street, Kingsford NSW 2037',
-          status: 'processing',
-        },
-        {
-          id: 16124256,
-          date: '2023-09-04',
-          address: '45 Hills Street, Marrickville NSW 2301',
-          status: 'completed',
-        },
-        {
-          id: 16124257,
-          date: '2023-09-04',
-          address: '123 Bondi Road, Bondi Beach NSW 2026',
-          status: 'processing',
-        },
-      ];
-
-
-  return (
-    <Box sx={{ display: "flex", width: '100vw', height: '100vh' }}>
-        <Sidebar />
-        <Box sx={{ flex: 1, justifyItems: 'center', alignContent: 'center', flexDirection: 'column', height: '100vh', width: '100%', background: '#a9a9a9' }}>
-        <Orders />
-        {/* <Box
-        sx={{
-          height: '80%', // Adjust height to take full available space
-          overflow: 'auto', // Enable scrolling
-          background: '#fff', // Optional background for the list
-          borderRadius: '8px', // Optional styling
-          width: '80%'
-        }}
-      >
-        <List>
-            {rows.map(order => (
-                <ListItem>
-                    <ListItemButton>
-                        <ListItemText primary={order.address} />
-                    </ListItemButton>
-                </ListItem> 
-            
-            ))}
-        </List>
-      
-      
-      </Box> */}
-        
-        </Box>
-    </Box>
-  );
-}
+export default Dashboard;
