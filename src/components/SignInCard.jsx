@@ -7,6 +7,7 @@ import FormLabel from '@mui/material/FormLabel';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
+import { useNavigate } from 'react-router-dom';
 
 const Card = styled(MuiCard)(({ theme }) => ({
   display: 'flex',
@@ -27,6 +28,8 @@ export default function SignInCard({ onLogin }) {
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
 
+  const navigate = useNavigate();
+
   const handleSubmit = (e) => {
     e.preventDefault();
     console.log({
@@ -35,6 +38,56 @@ export default function SignInCard({ onLogin }) {
     });
     onLogin(username, password); // Call the login handler passed as a prop
   };
+  
+  const handleLogin = async (event) => {
+    event.preventDefault();
+
+    const loginRequest = {
+        username: username,
+        password: password,
+    };
+
+    if (!username) {
+      setErrors((prev) => ({ ...prev, username: 'Username is required' }));
+      return;
+    }
+    if (!password) {
+        setErrors((prev) => ({ ...prev, password: 'Password is required' }));
+        return;
+    }
+
+    try {
+        const response = await fetch('http://localhost:8080/login/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(loginRequest),
+            credentials: 'include',
+        });
+
+          if (response.ok) {
+              // Parse the response if login is successful
+              // const data = await response.json();
+              // Store JWT token in cookies
+              // document.cookie = `authToken=${data.token}; path=/; secure; HttpOnly; SameSite=Strict`;
+              // window.location.href = '/dashboard'; // Redirect to a protected page
+              navigate('/dashboard');
+          } else if(response.status === 401) {
+            // setErrors("Invalid username or password");
+            setErrors((prev) => ({ ...prev, username: 'Invalid username or password' }));
+          } else {
+            const error = await response.json();
+            // setErrors(error.message || 'Login failed');
+            setErrors((prev) => ({ ...prev, username: error.message || 'Login failed' }));
+          }
+        } catch (error) {
+          // setErrors('An error occurred. Please try again.');
+          setErrors((prev) => ({ ...prev, username: 'An error occurred. Please try again.' }));
+        }
+    };
+  
+  
 
   return (
       <Card variant="outlined">
@@ -47,17 +100,17 @@ export default function SignInCard({ onLogin }) {
         </Typography>
         <Box
             component="form"
-            onSubmit={handleSubmit}
+            onSubmit={handleLogin}
             sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
         >
           <FormControl>
-            <FormLabel>Email</FormLabel>
+            <FormLabel>Username</FormLabel>
             <TextField
                 error={!!errors.username}
                 helperText={errors.username}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="your@email.com"
+                placeholder="username"
                 variant="outlined"
                 required
                 fullWidth
