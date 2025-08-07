@@ -8,4 +8,5 @@ export default defineConfig({
     cors: true,
     host: "0.0.0.0",
   },
+  // base: '/crawler/',
 })

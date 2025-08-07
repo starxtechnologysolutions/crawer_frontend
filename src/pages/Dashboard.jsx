@@ -46,6 +46,9 @@ const Dashboard = () => {
                 setData(newReponse);
                 // setData((prevData) => [...prevData, ...newReponse]);
                 setLoading(false);
+            } else if (response.status === 403 || response.status === 401){
+                alert('Session expired. You will be redirected to the login page.');
+                navigate('/');
             } else {
                 const error = await response.json();
                 console.error('File upload failed:', error.message);
@@ -76,6 +79,9 @@ const Dashboard = () => {
                 link.click();
     
                 console.log('File exported successfully');
+            } else if (response.status === 403 || response.status === 401){
+                alert('Session expired. You will be redirected to the login page.');
+                navigate('/');
             } else {
                 const errorText = await response.text();
                 console.error('Export failed:', errorText);
@@ -103,7 +109,8 @@ const Dashboard = () => {
                     } else {
                         console.error('Unexpected response format:', responseData);
                     }
-                } else if (response === 403){
+                } else if (response.status === 403 || response.status === 401){
+                    alert('Session expired. You will be redirected to the login page.');
                     navigate('/');
                 } else {
                     const error = await response.json();
@@ -112,7 +119,8 @@ const Dashboard = () => {
                 setLoading(false);
             } catch (error) {
                 console.log('Error:', error);
-                // navigate('/');
+                alert(`An error occurred ${error}. You will be redirected to the login page.`);
+                navigate('/');
             }
         }
         
@@ -147,7 +155,8 @@ const Dashboard = () => {
             console.log(response)
             if (response.ok) {
                 setData((prevData) => [...prevData, newRow]);
-            } else if (response === 403){
+            } else if (response.status === 403 || response.status === 401){
+                alert('Session expired. You will be redirected to the login page.');
                 navigate('/');
             } else {
                 const error = await response.json();
@@ -227,7 +236,8 @@ const Dashboard = () => {
                 //             : row
                 //     )
                 // );
-            } else if (response.status === 401 || response === 403){
+            } else if (response.status === 403 || response.status === 401){
+                alert('Session expired. You will be redirected to the login page.');
                 navigate('/');
             } else {
                 const error = await response.json();
@@ -260,8 +270,9 @@ const Dashboard = () => {
                     prevData.filter((item) => !selectedRows.includes(item.urlId))
                 );
                 setSelectedRows([]);
-            } else if (response.status === 401 || response.status === 403) {
-                // navigate('/'); // Redirect to login or home page on unauthorized access
+            } else if (response.status === 403 || response.status === 401){
+                alert('Session expired. You will be redirected to the login page.');
+                navigate('/');
             } else {
                 const error = await response.json();
                 console.error(`Error deleting urlId ${urlId}:`, error.message);
@@ -271,6 +282,27 @@ const Dashboard = () => {
             // navigate('/'); // Handle critical errors by navigating away if needed
         }
     };
+    
+    const handleMarkSelectedRead = async () => {
+    
+        try {
+            const response = await FetchFunc('/url/markReaded', 'PUT', JSON.stringify(selectedRows));
+            
+            if (response.ok) {
+                setData((prevData) => prevData.map((item) => selectedRows.includes(item.urlId) ? { ...item, changed : false } : item));
+                setSelectedRows([])
+            } else if (response.status === 403 || response.status === 401){
+                alert('Session expired. You will be redirected to the login page.');
+                navigate('/');
+            } else {
+                const error = await response.json();
+                console.error(`Error marking urlId ${urlId}:`, error.message);
+            }
+            
+        } catch (error) {
+            console.error(`Error marking urlId ${urlId}:`, error);
+        }
+    }
 
     const handleRowSelect = (url_id) => {
         setSelectedRows((prevSelectedRows) =>
@@ -319,7 +351,8 @@ const Dashboard = () => {
                 } else {
                     console.error('Unexpected response format:', responseData);
                 }
-            } else if (response.status === 401 || response === 403){
+            } else if (response.status === 403 || response.status === 401){
+                alert('Session expired. You will be redirected to the login page.');
                 navigate('/');
             } else {
                 const error = await response.json();
@@ -341,6 +374,9 @@ const Dashboard = () => {
             // });
             if (!response.ok) {
                 console.log('Failed to download file');
+            } else if (response.status === 403 || response.status === 401){
+                alert('Session expired. You will be redirected to the login page.');
+                navigate('/');
             }
     
             // Create a blob from the response
@@ -375,6 +411,7 @@ const Dashboard = () => {
                     <button className="btn btn-success" onClick={handleAddUrl}>Add URL</button>
                     <button className="btn btn-warning" onClick={handleDeleteSelected} disabled={selectedRows.length === 0}>Delete Selected</button>
                     <button className="btn btn-danger" onClick={handleSignOut}>Sign Out</button>
+                    <button className="btn btn-primary" onClick={handleMarkSelectedRead} disabled={selectedRows.length === 0}>Mark Selected Read</button>
                     <button className="btn btn-success" onClick={handleMonitor}>Refresh</button>
                 </div>
             </header>

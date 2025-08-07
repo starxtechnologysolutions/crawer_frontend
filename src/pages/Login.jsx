@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Box, Button, TextField, Typography } from '@mui/material';
 import SignInCard from '../components/SignInCard';
+import FetchFunc from '../components/API';
 
 const Login = () => {
     const [username, setUsername] = useState('');
@@ -16,14 +17,15 @@ const Login = () => {
         };
 
         try {
-            const response = await fetch('http://localhost:8080/login/', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(loginRequest),
-            });
-
+            // const response = await fetch('http://localhost:8080/login/', {
+            //     method: 'POST',
+            //     headers: {
+            //         'Content-Type': 'application/json',
+            //     },
+            //     body: JSON.stringify(loginRequest),
+            // });
+            const response = await FetchFunc('/login/', 'POST', JSON.stringify(loginRequest));
+            
             if (response.ok) {
                 // Parse the response if login is successful
                 const data = await response.json();

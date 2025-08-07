@@ -8,6 +8,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 import { useNavigate } from 'react-router-dom';
+import FetchFunc from './API';
 
 const Card = styled(MuiCard)(({ theme }) => ({
   display: 'flex',
@@ -57,34 +58,35 @@ export default function SignInCard({ onLogin }) {
     }
 
     try {
-        const response = await fetch('http://localhost:8080/login/', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(loginRequest),
-            credentials: 'include',
-        });
+        // const response = await fetch('http://localhost:8080/login/', {
+        //     method: 'POST',
+        //     headers: {
+        //         'Content-Type': 'application/json',
+        //     },
+        //     body: JSON.stringify(loginRequest),
+        //     credentials: 'include',
+        // });
+        const response = await FetchFunc('/login/', 'POST', JSON.stringify(loginRequest));
 
-          if (response.ok) {
-              // Parse the response if login is successful
-              // const data = await response.json();
-              // Store JWT token in cookies
-              // document.cookie = `authToken=${data.token}; path=/; secure; HttpOnly; SameSite=Strict`;
-              // window.location.href = '/dashboard'; // Redirect to a protected page
-              navigate('/dashboard');
-          } else if(response.status === 401) {
-            // setErrors("Invalid username or password");
-            setErrors((prev) => ({ ...prev, username: 'Invalid username or password' }));
-          } else {
-            const error = await response.json();
-            // setErrors(error.message || 'Login failed');
-            setErrors((prev) => ({ ...prev, username: error.message || 'Login failed' }));
-          }
-        } catch (error) {
-          // setErrors('An error occurred. Please try again.');
-          setErrors((prev) => ({ ...prev, username: 'An error occurred. Please try again.' }));
+        if (response.ok) {
+          // Parse the response if login is successful
+          // const data = await response.json();
+          // Store JWT token in cookies
+          // document.cookie = `authToken=${data.token}; path=/; secure; HttpOnly; SameSite=Strict`;
+          // window.location.href = '/dashboard'; // Redirect to a protected page
+          navigate('/dashboard');
+        } else if(response.status === 401) {
+          // setErrors("Invalid username or password");
+          setErrors((prev) => ({ ...prev, username: 'Invalid username or password' }));
+        } else {
+          const error = await response.json();
+          // setErrors(error.message || 'Login failed');
+          setErrors((prev) => ({ ...prev, username: error.message || 'Login failed' }));
         }
+      } catch (error) {
+        // setErrors('An error occurred. Please try again.');
+        setErrors((prev) => ({ ...prev, username: 'An error occurred. Please try again.' }));
+      }
     };
   
   
